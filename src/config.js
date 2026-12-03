@@ -1,6 +1,9 @@
 // Configuración por defecto del curso. Todo esto se puede editar desde la interfaz,
 // se guarda en localStorage y se puede exportar/importar como JSON (un fichero por curso).
 
+// Logo predeterminado (public/logo.webp), respetando la ruta base de GitHub Pages
+export const DEFAULT_LOGO = `${import.meta.env.BASE_URL}logo.webp`;
+
 export const STORAGE_KEY = 'tribu-calendario-config';
 
 export const defaultConfig = () => ({
@@ -11,7 +14,7 @@ export const defaultConfig = () => ({
   // Las clases se circulan solo entre estas dos fechas (incluidas)
   classesFrom: '2026-12-01',
   classesTo: '2027-06-25',
-  // Logo en dataURL (se sube desde la interfaz)
+  // Logo personalizado en dataURL (se sube desde la interfaz). Vacío = logo predeterminado
   logo: '',
   // Cada día de la semana (0 domingo ... 6 sábado) tiene su grupo y su color
   groups: [

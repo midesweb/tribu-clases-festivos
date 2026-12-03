@@ -1,6 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import './tribu-month.js';
-import { parseIso, toIso } from './config.js';
+import { parseIso, toIso, DEFAULT_LOGO } from './config.js';
 
 /**
  * El póster completo (1600px de ancho, como la imagen original).
@@ -44,17 +44,9 @@ export class TribuPoster extends LitElement {
         line-height: 1.05;
       }
       .logo img {
-        max-height: 100px;
+        height: 100px;
         max-width: 620px;
         display: block;
-      }
-      .logo-placeholder {
-        display: inline-block;
-        border: 2px dashed #ccc;
-        color: #999;
-        padding: 26px 40px;
-        border-radius: 12px;
-        font-size: 20px;
       }
       .legend {
         display: flex;
@@ -103,9 +95,7 @@ export class TribuPoster extends LitElement {
         <div class="head ${first ? '' : 'full'}">
           <h1>${this.config.title}</h1>
           <div class="logo">
-            ${this.config.logo
-              ? html`<img src="${this.config.logo}" alt="Logo">`
-              : this.editable ? html`<span class="logo-placeholder">Sube aquí tu logo desde el panel</span>` : ''}
+            <img src="${this.config.logo || DEFAULT_LOGO}" alt="Logo">
           </div>
         </div>
         ${first ? this.renderMonth(first) : ''}

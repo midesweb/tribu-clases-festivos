@@ -125,10 +125,10 @@ export class TribuApp extends LitElement {
           <dile-input type="date" label="Último día de clase" .value=${c.classesTo}
             @element-changed=${(e) => e.detail.value && this.set({ classesTo: e.detail.value })}></dile-input>
         </div>
-        <p class="hint">Logo (PNG con fondo transparente):</p>
+        <p class="hint">Logo (${c.logo ? 'personalizado' : 'predeterminado'}). Puedes cambiarlo por otra imagen, mejor con fondo transparente:</p>
         <div class="row">
           <input type="file" accept="image/*" @change=${this.loadLogo}>
-          ${c.logo ? html`<dile-button @click=${() => this.set({ logo: '' })}>Quitar</dile-button>` : ''}
+          ${c.logo ? html`<dile-button @click=${() => this.set({ logo: '' })}>Usar el predeterminado</dile-button>` : ''}
         </div>
 
         <h2>Grupos (día de la semana → color)</h2>
