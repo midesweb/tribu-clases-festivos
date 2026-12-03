@@ -51,7 +51,8 @@ export class TribuPoster extends LitElement {
       .legend {
         display: flex;
         justify-content: center;
-        gap: 56px;
+        flex-wrap: wrap;
+        gap: 18px 56px;
         margin-top: 70px;
         font-size: 28px;
         color: #222;
@@ -76,6 +77,16 @@ export class TribuPoster extends LitElement {
     const c = this.config;
     const start = parseIso(c.startMonth);
     return Array.from({ length: c.monthCount }, (_, i) => new Date(start.getFullYear(), start.getMonth() + i, 1));
+  }
+
+  /** Leyendas de los días especiales que tienen texto, sin repetir la misma leyenda y color */
+  get customLegend() {
+    const seen = new Map();
+    [...(this.config.customDays || [])]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .filter((d) => d.label)
+      .forEach((d) => seen.set(`${d.label}|${d.color}`, { label: d.label, color: d.color }));
+    return [...seen.values()];
   }
 
   dayInfo = (date) => {
@@ -105,7 +116,7 @@ export class TribuPoster extends LitElement {
         ${rest.map((m) => this.renderMonth(m))}
       </div>
       <div class="legend">
-        ${this.config.groups.filter((g) => g.active).map((g) => html`
+        ${[...this.config.groups.filter((g) => g.active), ...this.customLegend].map((g) => html`
           <span><i style="border-color:${g.color}"></i>${g.label}</span>
         `)}
       </div>

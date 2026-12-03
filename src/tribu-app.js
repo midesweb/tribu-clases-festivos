@@ -23,6 +23,7 @@ export class TribuApp extends LitElement {
       range: { state: true },
       customDate: { state: true },
       customColor: { state: true },
+      customLabel: { state: true },
     };
   }
 
@@ -33,6 +34,7 @@ export class TribuApp extends LitElement {
     this.range = '';
     this.customDate = '';
     this.customColor = '#9b59d0';
+    this.customLabel = '';
   }
 
   static get styles() {
@@ -228,25 +230,29 @@ export class TribuApp extends LitElement {
         </div>
 
         <h2>Días especiales</h2>
-        <p class="hint">Un día concreto con el color que quieras. Prevalece sobre festivos y colores de grupo.</p>
+        <p class="hint">Un día concreto con el color que quieras. Prevalece sobre festivos y colores de grupo.
+          Si le pones leyenda, aparece abajo junto a la de los grupos (los días con la misma leyenda y color se agrupan).</p>
         <div class="row">
           ${this.renderDatepicker(this.customDate, (e) => (this.customDate = e.detail.value), 'Día')}
           <dile-color-picker label="Color" .value=${this.customColor}
             @element-changed=${(e) => (this.customColor = e.detail.value)}></dile-color-picker>
           <dile-button ?disabled=${!this.toIsoValue(this.customDate)} @click=${this.addCustomDay}>Añadir</dile-button>
         </div>
+        <dile-input label="Leyenda (opcional)" placeholder="Ej.: Clase especial" .value=${this.customLabel}
+          @element-changed=${(e) => (this.customLabel = e.detail.value)}></dile-input>
         <div class="chips">
           ${[...(c.customDays || [])].sort((x, y) => x.date.localeCompare(y.date)).map((d) => html`
             <span class="chip">
               <span class="swatch" style="border-color:${d.color}"></span>
               <dile-popover interactive panelLabel="Editar día especial">
-                <button slot="trigger" class="edit" title="Editar">${fmt.format(parseIso(d.date))}</button>
+                <button slot="trigger" class="edit" title="Editar">${fmt.format(parseIso(d.date))}${d.label ? ` · ${d.label}` : ''}</button>
                 <div slot="content">
                   <p class="popover-title">Editar día especial</p>
                   <div class="popover-row">
                     ${this.renderDatepicker(this.isoToValue(d.date), null, 'Día')}
                     <dile-color-picker label="Color" .value=${d.color.toLowerCase()}></dile-color-picker>
                   </div>
+                  <dile-input label="Leyenda (opcional)" .value=${d.label || ''}></dile-input>
                   <div class="popover-actions">
                     <dile-button @click=${(e) => this.cancelCustomDay(e, d)}>Cancelar</dile-button>
                     <dile-button @click=${(e) => this.saveCustomDay(e, d)}>Guardar</dile-button>
@@ -372,30 +378,33 @@ export class TribuApp extends LitElement {
   }
 
   /** Añade o sustituye el día especial de esa fecha */
-  upsertCustomDay(date, color, replacing) {
+  upsertCustomDay(date, color, label, replacing) {
     const others = (this.config.customDays || []).filter((d) => d.date !== date && d.date !== replacing);
-    this.set({ customDays: [...others, { date, color: color.toUpperCase() }] });
+    this.set({ customDays: [...others, { date, color: color.toUpperCase(), label: (label || '').trim() }] });
   }
 
   addCustomDay() {
     const date = this.toIsoValue(this.customDate);
     if (!date) return;
-    this.upsertCustomDay(date, this.customColor);
+    this.upsertCustomDay(date, this.customColor, this.customLabel);
     this.customDate = '';
+    this.customLabel = '';
   }
 
   saveCustomDay(e, day) {
     const popover = e.target.closest('dile-popover');
     const date = this.toIsoValue(popover.querySelector('dile-datepicker').value);
     const color = popover.querySelector('dile-color-picker').value;
+    const label = popover.querySelector('dile-input').value;
     popover.close();
-    if (date) this.upsertCustomDay(date, color, day.date);
+    if (date) this.upsertCustomDay(date, color, label, day.date);
   }
 
   cancelCustomDay(e, day) {
     const popover = e.target.closest('dile-popover');
     popover.querySelector('dile-datepicker').value = this.isoToValue(day.date);
     popover.querySelector('dile-color-picker').value = day.color.toLowerCase();
+    popover.querySelector('dile-input').value = day.label || '';
     popover.close();
   }
 
