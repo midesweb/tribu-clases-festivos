@@ -64,10 +64,13 @@ export class TribuApp extends LitElement {
         grid-template-columns: auto 1fr 44px;
         gap: 8px;
         align-items: center;
-        margin-bottom: 6px;
+        margin-bottom: 10px;
       }
       .group dile-color-picker { --dile-color-picker-swatch-size: 34px; }
       .group dile-checkbox { --dile-checkbox-size: 30px; }
+      /* dile-input y dile-color-picker traen margin-bottom: 10px; dentro de la fila descuadra el centrado vertical */
+      .group dile-input,
+      .group dile-color-picker { margin-bottom: 0; }
       .chips { display: flex; flex-wrap: wrap; gap: 6px; }
       .chip {
         background: #fff;
