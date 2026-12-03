@@ -83,6 +83,9 @@ export class TribuPoster extends LitElement {
     const iso = toIso(date);
     const off = c.noClassDays.includes(iso);
     const inCourse = iso >= c.classesFrom && iso <= c.classesTo;
+    // Un día especial prevalece sobre festivos, periodo de clases y grupos
+    const custom = (c.customDays || []).find((d) => d.date === iso);
+    if (custom) return { color: custom.color, off };
     const group = c.groups.find((g) => g.active && g.weekday === date.getDay());
     return { color: group && inCourse && !off ? group.color : null, off };
   };

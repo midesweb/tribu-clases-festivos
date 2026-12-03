@@ -27,6 +27,8 @@ export const defaultConfig = () => ({
     { weekday: 0, label: 'Grupo del domingo', color: '#16A2A2', active: false },
   ],
   // Días sin clase (festivos, vacaciones...). BORRADOR: revisar con el calendario local.
+  // Días especiales: un color arbitrario en un día concreto. Prevalece sobre el resto de marcas.
+  customDays: [],
   noClassDays: [
     '2026-12-08',
     ...isoRange('2026-12-23', '2027-01-06'),

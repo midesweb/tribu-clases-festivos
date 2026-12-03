@@ -7,6 +7,8 @@ import '@dile/ui/components/color-picker/color-picker.js';
 import '@dile/ui/components/drop-file/drop-file.js';
 import '@dile/ui/components/range/range.js';
 import '@dile/utils/components/datepicker/date-range-picker.js';
+import '@dile/utils/components/datepicker/datepicker.js';
+import { valueToDate, formatDate } from '@dile/utils/components/datepicker/index.js';
 import '@dile/ui/components/popover/popover.js';
 import './tribu-poster.js';
 import { loadConfig, saveConfig, defaultConfig, isoRange, parseIso, toIso } from './config.js';
@@ -19,6 +21,8 @@ export class TribuApp extends LitElement {
       config: { state: true },
       zoom: { state: true },
       range: { state: true },
+      customDate: { state: true },
+      customColor: { state: true },
     };
   }
 
@@ -27,6 +31,8 @@ export class TribuApp extends LitElement {
     this.config = loadConfig();
     this.zoom = 0.6;
     this.range = '';
+    this.customDate = '';
+    this.customColor = '#9b59d0';
   }
 
   static get styles() {
@@ -94,6 +100,13 @@ export class TribuApp extends LitElement {
       dile-popover { --dile-popover-width: 320px; }
       .popover-title { margin: 0 0 10px; font-weight: 600; font-size: 14px; }
       .popover-actions { display: flex; gap: 8px; justify-content: flex-end; }
+      .swatch {
+        display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+        border: 3px solid; box-sizing: border-box;
+      }
+      .row > dile-color-picker { flex: none; }
+      .popover-row { display: flex; gap: 10px; align-items: flex-end; }
+      .popover-row > dile-datepicker { flex: 1; }
       .hint { font-size: 13px; color: #666; line-height: 1.4; }
       .actions { display: flex; flex-wrap: wrap; gap: 8px; }
       .stage {
@@ -214,6 +227,37 @@ export class TribuApp extends LitElement {
           `)}
         </div>
 
+        <h2>Días especiales</h2>
+        <p class="hint">Un día concreto con el color que quieras. Prevalece sobre festivos y colores de grupo.</p>
+        <div class="row">
+          ${this.renderDatepicker(this.customDate, (e) => (this.customDate = e.detail.value), 'Día')}
+          <dile-color-picker label="Color" .value=${this.customColor}
+            @element-changed=${(e) => (this.customColor = e.detail.value)}></dile-color-picker>
+          <dile-button ?disabled=${!this.toIsoValue(this.customDate)} @click=${this.addCustomDay}>Añadir</dile-button>
+        </div>
+        <div class="chips">
+          ${[...(c.customDays || [])].sort((x, y) => x.date.localeCompare(y.date)).map((d) => html`
+            <span class="chip">
+              <span class="swatch" style="border-color:${d.color}"></span>
+              <dile-popover interactive panelLabel="Editar día especial">
+                <button slot="trigger" class="edit" title="Editar">${fmt.format(parseIso(d.date))}</button>
+                <div slot="content">
+                  <p class="popover-title">Editar día especial</p>
+                  <div class="popover-row">
+                    ${this.renderDatepicker(this.isoToValue(d.date), null, 'Día')}
+                    <dile-color-picker label="Color" .value=${d.color.toLowerCase()}></dile-color-picker>
+                  </div>
+                  <div class="popover-actions">
+                    <dile-button @click=${(e) => this.cancelCustomDay(e, d)}>Cancelar</dile-button>
+                    <dile-button @click=${(e) => this.saveCustomDay(e, d)}>Guardar</dile-button>
+                  </div>
+                </div>
+              </dile-popover>
+              <button title="Quitar" @click=${() => this.removeCustomDay(d.date)}>✕</button>
+            </span>
+          `)}
+        </div>
+
         <h2>Exportar</h2>
         <div class="actions">
           <dile-button @click=${this.exportPng}>Descargar PNG</dile-button>
@@ -304,6 +348,59 @@ export class TribuApp extends LitElement {
     const remove = new Set(isoRange(a, b));
     const days = new Set([...this.config.noClassDays.filter((d) => !remove.has(d)), ...isoRange(from, to)]);
     this.set({ noClassDays: [...days].sort() });
+  }
+
+  renderDatepicker(value, onChange, label) {
+    return html`<dile-datepicker
+      label=${label}
+      locale="es-ES"
+      .firstDayOfWeek=${1}
+      weekdayHeaderNotation="narrow"
+      .value=${value}
+      @element-changed=${onChange || (() => {})}
+    ></dile-datepicker>`;
+  }
+
+  /** El valor de dile-datepicker va en formato local (dd/mm/aaaa): lo pasamos a ISO */
+  toIsoValue(value) {
+    const date = valueToDate(value, 'es-ES');
+    return date && !isNaN(date) ? toIso(date) : '';
+  }
+
+  isoToValue(iso) {
+    return formatDate(parseIso(iso), 'es-ES');
+  }
+
+  /** Añade o sustituye el día especial de esa fecha */
+  upsertCustomDay(date, color, replacing) {
+    const others = (this.config.customDays || []).filter((d) => d.date !== date && d.date !== replacing);
+    this.set({ customDays: [...others, { date, color: color.toUpperCase() }] });
+  }
+
+  addCustomDay() {
+    const date = this.toIsoValue(this.customDate);
+    if (!date) return;
+    this.upsertCustomDay(date, this.customColor);
+    this.customDate = '';
+  }
+
+  saveCustomDay(e, day) {
+    const popover = e.target.closest('dile-popover');
+    const date = this.toIsoValue(popover.querySelector('dile-datepicker').value);
+    const color = popover.querySelector('dile-color-picker').value;
+    popover.close();
+    if (date) this.upsertCustomDay(date, color, day.date);
+  }
+
+  cancelCustomDay(e, day) {
+    const popover = e.target.closest('dile-popover');
+    popover.querySelector('dile-datepicker').value = this.isoToValue(day.date);
+    popover.querySelector('dile-color-picker').value = day.color.toLowerCase();
+    popover.close();
+  }
+
+  removeCustomDay(date) {
+    this.set({ customDays: (this.config.customDays || []).filter((d) => d.date !== date) });
   }
 
   removeRange(a, b) {
