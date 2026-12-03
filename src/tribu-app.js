@@ -3,6 +3,7 @@ import { domToPng } from 'modern-screenshot';
 import '@dile/ui/components/input/input.js';
 import '@dile/ui/components/checkbox/checkbox.js';
 import '@dile/ui/components/button/button.js';
+import '@dile/utils/components/datepicker/date-range-picker.js';
 import './tribu-poster.js';
 import { loadConfig, saveConfig, defaultConfig, isoRange, parseIso, toIso } from './config.js';
 
@@ -13,8 +14,7 @@ export class TribuApp extends LitElement {
     return {
       config: { state: true },
       zoom: { state: true },
-      rangeFrom: { state: true },
-      rangeTo: { state: true },
+      range: { state: true },
     };
   }
 
@@ -22,8 +22,7 @@ export class TribuApp extends LitElement {
     super();
     this.config = loadConfig();
     this.zoom = 0.6;
-    this.rangeFrom = '';
-    this.rangeTo = '';
+    this.range = '';
   }
 
   static get styles() {
@@ -56,6 +55,7 @@ export class TribuApp extends LitElement {
       h2:first-child { margin-top: 0; }
       .row { display: flex; gap: 10px; align-items: flex-end; }
       .row > * { flex: 1; }
+      .row > dile-button { flex: none; margin-bottom: 10px; }
       .group {
         display: grid;
         grid-template-columns: auto 1fr 44px;
@@ -145,13 +145,20 @@ export class TribuApp extends LitElement {
 
         <h2>Días sin clase</h2>
         <p class="hint">Haz clic en cualquier día del calendario para marcarlo o desmarcarlo como festivo
-          (aparece rayado en la vista previa, no en la imagen exportada). O añade un rango:</p>
+          (aparece rayado en la vista previa, no en la imagen exportada). O elige un día o un rango en el
+          selector y pulsa «Añadir»:</p>
         <div class="row">
-          <dile-input type="date" label="Desde" .value=${this.rangeFrom}
-            @element-changed=${(e) => (this.rangeFrom = e.detail.value)}></dile-input>
-          <dile-input type="date" label="Hasta" .value=${this.rangeTo}
-            @element-changed=${(e) => (this.rangeTo = e.detail.value)}></dile-input>
-          <dile-button @click=${this.addRange}>Añadir</dile-button>
+          <dile-date-range-picker
+            label="Días sin clase (uno o un rango)"
+            locale="es-ES"
+            .firstDayOfWeek=${1}
+            weekdayHeaderNotation="narrow"
+            .minDate=${c.startMonth + '-01'}
+            .maxDate=${this.lastDay}
+            .value=${this.range}
+            @element-changed=${(e) => (this.range = e.detail.value)}
+          ></dile-date-range-picker>
+          <dile-button ?disabled=${!this.range} @click=${this.addRange}>Añadir</dile-button>
         </div>
         <p></p>
         <div class="chips">
@@ -208,13 +215,19 @@ export class TribuApp extends LitElement {
     this.set({ noClassDays: days.includes(iso) ? days.filter((d) => d !== iso) : [...days, iso].sort() });
   }
 
+  /** Último día del último mes del póster (límite del selector de fechas) */
+  get lastDay() {
+    const start = parseIso(this.config.startMonth);
+    return toIso(new Date(start.getFullYear(), start.getMonth() + this.config.monthCount, 0));
+  }
+
   addRange() {
-    if (!this.rangeFrom) return;
-    const to = this.rangeTo && this.rangeTo >= this.rangeFrom ? this.rangeTo : this.rangeFrom;
-    const days = new Set([...this.config.noClassDays, ...isoRange(this.rangeFrom, to)]);
+    // El valor del dile-date-range-picker es "YYYY-MM-DD/YYYY-MM-DD"
+    const [from, to] = (this.range || '').split('/');
+    if (!from || !to) return;
+    const days = new Set([...this.config.noClassDays, ...isoRange(from, to)]);
     this.set({ noClassDays: [...days].sort() });
-    this.rangeFrom = '';
-    this.rangeTo = '';
+    this.range = '';
   }
 
   removeRange(a, b) {

@@ -14,7 +14,7 @@ npm run build    # versión estática en dist/ (se puede subir a cualquier hosti
 2. **Logo**: súbelo una vez (se guarda en el navegador y en el .json).
 3. **Grupos**: cada día de la semana tiene su grupo, etiqueta y color. Activa los que haya.
 4. **Días sin clase**: clic sobre cualquier día de la vista previa para marcarlo/desmarcarlo,
-   o añade rangos (vacaciones). En el editor salen rayados; en la imagen final solo pierden el círculo.
+   o elige un día o un rango con el selector de fechas (dile-date-range-picker) y pulsa «Añadir». En el editor salen rayados; en la imagen final solo pierden el círculo.
 5. **Descargar PNG**. Guarda también el curso como `.json` para poder retocarlo más tarde.
 
 ## Estructura
