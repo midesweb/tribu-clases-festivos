@@ -3,6 +3,9 @@ import { domToPng } from 'modern-screenshot';
 import '@dile/ui/components/input/input.js';
 import '@dile/ui/components/checkbox/checkbox.js';
 import '@dile/ui/components/button/button.js';
+import '@dile/ui/components/color-picker/color-picker.js';
+import '@dile/ui/components/drop-file/drop-file.js';
+import '@dile/ui/components/range/range.js';
 import '@dile/utils/components/datepicker/date-range-picker.js';
 import './tribu-poster.js';
 import { loadConfig, saveConfig, defaultConfig, isoRange, parseIso, toIso } from './config.js';
@@ -63,7 +66,7 @@ export class TribuApp extends LitElement {
         align-items: center;
         margin-bottom: 6px;
       }
-      .group input[type=color] { width: 44px; height: 34px; padding: 0; border: none; background: none; }
+      .group dile-color-picker { --dile-color-picker-swatch-size: 34px; }
       .chips { display: flex; flex-wrap: wrap; gap: 6px; }
       .chip {
         background: #fff;
@@ -87,7 +90,12 @@ export class TribuApp extends LitElement {
         width: 1600px;
       }
       .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; font-size: 14px; }
-      input[type=file] { font-size: 13px; }
+      dile-drop-file {
+        --dile-drop-zone-min-height: 0;
+        margin-bottom: 10px;
+      }
+      dile-range { width: 220px; --dile-range-line-height: 0.35rem; --dile-range-thumb-height: 1.1rem;
+        --dile-range-thumb-width: 1.1rem; --dile-range-thumb-margin-top: -6px; }
       dile-input { --dile-input-section-width: 100%; }
     `;
   }
@@ -126,10 +134,16 @@ export class TribuApp extends LitElement {
             @element-changed=${(e) => e.detail.value && this.set({ classesTo: e.detail.value })}></dile-input>
         </div>
         <p class="hint">Logo (${c.logo ? 'personalizado' : 'predeterminado'}). Puedes cambiarlo por otra imagen, mejor con fondo transparente:</p>
-        <div class="row">
-          <input type="file" accept="image/*" @change=${this.loadLogo}>
-          ${c.logo ? html`<dile-button @click=${() => this.set({ logo: '' })}>Usar el predeterminado</dile-button>` : ''}
-        </div>
+        <dile-drop-file
+          accept="image/*"
+          .allowedExtensions=${['png', 'webp', 'jpg', 'jpeg', 'svg']}
+          extensionErrorMessage="Formatos admitidos:"
+          dropLabel="Arrastra aquí el logo"
+          buttonLabel="Seleccionar imagen"
+          selectedFileLabel="Logo cargado"
+          @dile-drop-file-changed=${this.loadLogo}
+        ></dile-drop-file>
+        ${c.logo ? html`<dile-button @click=${this.resetLogo}>Usar el predeterminado</dile-button>` : ''}
 
         <h2>Grupos (día de la semana → color)</h2>
         ${c.groups.map((g, i) => html`
@@ -138,8 +152,8 @@ export class TribuApp extends LitElement {
               @dile-checkbox-changed=${(e) => this.setGroup(i, { active: e.detail.checked })}></dile-checkbox>
             <dile-input .value=${g.label}
               @element-changed=${(e) => this.setGroup(i, { label: e.detail.value })}></dile-input>
-            <input type="color" .value=${g.color}
-              @input=${(e) => this.setGroup(i, { color: e.target.value.toUpperCase() })}>
+            <dile-color-picker .value=${g.color.toLowerCase()}
+              @element-changed=${(e) => this.setGroup(i, { color: e.detail.value.toUpperCase() })}></dile-color-picker>
           </div>
         `)}
 
@@ -172,16 +186,24 @@ export class TribuApp extends LitElement {
         <div class="actions">
           <dile-button @click=${this.exportPng}>Descargar PNG</dile-button>
           <dile-button @click=${this.exportJson}>Guardar curso (.json)</dile-button>
-          <dile-button @click=${() => this.renderRoot.querySelector('#importJson').click()}>Abrir curso (.json)</dile-button>
           <dile-button @click=${this.reset}>Restablecer</dile-button>
         </div>
-        <input id="importJson" type="file" accept="application/json" hidden @change=${this.importJson}>
+        <h2>Abrir un curso guardado</h2>
+        <dile-drop-file
+          accept="application/json,.json"
+          .allowedExtensions=${['json']}
+          extensionErrorMessage="Solo se admiten ficheros"
+          dropLabel="Arrastra aquí el .json del curso"
+          buttonLabel="Seleccionar .json"
+          selectedFileLabel="Curso abierto"
+          @dile-drop-file-changed=${this.importJson}
+        ></dile-drop-file>
       </aside>
       <main>
         <div class="toolbar">
           Zoom
-          <input type="range" min="0.3" max="1" step="0.05" .value=${String(this.zoom)}
-            @input=${(e) => (this.zoom = Number(e.target.value))}>
+          <dile-range min="0.3" max="1" step="0.05" .value=${this.zoom}
+            @element-changed=${(e) => (this.zoom = Number(e.detail.value))}></dile-range>
           ${Math.round(this.zoom * 100)}%
         </div>
         <div style="width:${1600 * this.zoom}px">
@@ -236,12 +258,17 @@ export class TribuApp extends LitElement {
   }
 
   loadLogo(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+    const file = e.detail.file;
+    if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = () => this.set({ logo: reader.result });
     reader.readAsDataURL(file);
-    e.target.value = '';
+  }
+
+  resetLogo() {
+    this.set({ logo: '' });
+    // Vacía también el nombre de fichero que muestra el dile-drop-file
+    this.renderRoot.querySelector('dile-drop-file').clear();
   }
 
   async exportPng() {
@@ -271,8 +298,8 @@ export class TribuApp extends LitElement {
   }
 
   importJson(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+    const file = e.detail.file;
+    if (!file || !file.name.toLowerCase().endsWith('.json')) return;
     file.text().then((text) => {
       try {
         this.config = { ...defaultConfig(), ...JSON.parse(text) };
@@ -280,7 +307,6 @@ export class TribuApp extends LitElement {
         alert('El fichero no es un JSON válido');
       }
     });
-    e.target.value = '';
   }
 
   reset() {
