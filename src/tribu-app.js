@@ -67,6 +67,7 @@ export class TribuApp extends LitElement {
         margin-bottom: 6px;
       }
       .group dile-color-picker { --dile-color-picker-swatch-size: 34px; }
+      .group dile-checkbox { --dile-checkbox-size: 30px; }
       .chips { display: flex; flex-wrap: wrap; gap: 6px; }
       .chip {
         background: #fff;
