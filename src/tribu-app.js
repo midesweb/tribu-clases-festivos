@@ -7,6 +7,7 @@ import '@dile/ui/components/color-picker/color-picker.js';
 import '@dile/ui/components/drop-file/drop-file.js';
 import '@dile/ui/components/range/range.js';
 import '@dile/utils/components/datepicker/date-range-picker.js';
+import '@dile/ui/components/popover/popover.js';
 import './tribu-poster.js';
 import { loadConfig, saveConfig, defaultConfig, isoRange, parseIso, toIso } from './config.js';
 
@@ -86,6 +87,13 @@ export class TribuApp extends LitElement {
         border: none; background: none; cursor: pointer; color: #999; font-size: 15px;
       }
       .chip button:hover { color: #F0433A; }
+      .chip button.edit {
+        color: inherit; font: inherit; padding: 0;
+      }
+      .chip button.edit:hover { color: #F0433A; text-decoration: underline; }
+      dile-popover { --dile-popover-width: 320px; }
+      .popover-title { margin: 0 0 10px; font-weight: 600; font-size: 14px; }
+      .popover-actions { display: flex; gap: 8px; justify-content: flex-end; }
       .hint { font-size: 13px; color: #666; line-height: 1.4; }
       .actions { display: flex; flex-wrap: wrap; gap: 8px; }
       .stage {
@@ -181,8 +189,28 @@ export class TribuApp extends LitElement {
         <p></p>
         <div class="chips">
           ${this.holidayRanges.map(([a, b]) => html`
-            <span class="chip">${a === b ? fmt.format(parseIso(a)) : `${fmt.format(parseIso(a))} – ${fmt.format(parseIso(b))}`}
-              <button title="Quitar" @click=${() => this.removeRange(a, b)}>✕</button></span>
+            <span class="chip">
+              <dile-popover interactive panelLabel="Editar periodo sin clase">
+                <button slot="trigger" class="edit" title="Editar">${this.rangeLabel(a, b)}</button>
+                <div slot="content">
+                  <p class="popover-title">Editar periodo sin clase</p>
+                  <dile-date-range-picker
+                    label="Desde – hasta"
+                    locale="es-ES"
+                    .firstDayOfWeek=${1}
+                    weekdayHeaderNotation="narrow"
+                    .minDate=${c.startMonth + '-01'}
+                    .maxDate=${this.lastDay}
+                    .value=${`${a}/${b}`}
+                  ></dile-date-range-picker>
+                  <div class="popover-actions">
+                    <dile-button @click=${(e) => this.cancelEdit(e, a, b)}>Cancelar</dile-button>
+                    <dile-button @click=${(e) => this.editRange(e, a, b)}>Guardar</dile-button>
+                  </div>
+                </div>
+              </dile-popover>
+              <button title="Quitar" @click=${() => this.removeRange(a, b)}>✕</button>
+            </span>
           `)}
         </div>
 
@@ -254,6 +282,28 @@ export class TribuApp extends LitElement {
     const days = new Set([...this.config.noClassDays, ...isoRange(from, to)]);
     this.set({ noClassDays: [...days].sort() });
     this.range = '';
+  }
+
+  rangeLabel(a, b) {
+    return a === b ? fmt.format(parseIso(a)) : `${fmt.format(parseIso(a))} – ${fmt.format(parseIso(b))}`;
+  }
+
+  /** Cierra el popover y deja el selector con las fechas originales del periodo */
+  cancelEdit(e, a, b) {
+    const popover = e.target.closest('dile-popover');
+    popover.querySelector('dile-date-range-picker').value = `${a}/${b}`;
+    popover.close();
+  }
+
+  /** Sustituye el periodo [a, b] por el que se ha elegido en el selector del popover */
+  editRange(e, a, b) {
+    const popover = e.target.closest('dile-popover');
+    const [from, to] = (popover.querySelector('dile-date-range-picker').value || '').split('/');
+    popover.close();
+    if (!from || !to) return;
+    const remove = new Set(isoRange(a, b));
+    const days = new Set([...this.config.noClassDays.filter((d) => !remove.has(d)), ...isoRange(from, to)]);
+    this.set({ noClassDays: [...days].sort() });
   }
 
   removeRange(a, b) {
